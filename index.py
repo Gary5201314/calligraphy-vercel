@@ -2,14 +2,15 @@ import os
 import sys
 import io
 import json
-from flask import Flask, request, jsonify, send_file
+from flask import Flask, request, jsonify, send_file, send_from_directory
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE_DIR)
 
 from text_generator import generate, generate_multiple, get_character_info
 from tts_engine import TTSEngine
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder=BASE_DIR, static_url_path='')
 
 CONFIG = {
     "tts_api_key": os.environ.get("TTS_API_KEY", "5952633b-5d4e-45ff-9588-24e2f3bb63fa"),
@@ -19,6 +20,26 @@ CONFIG = {
     "api_key": os.environ.get("AI_API_KEY", ""),
     "api_model": os.environ.get("AI_MODEL", "deepseek-chat"),
 }
+
+
+@app.route("/")
+def index():
+    return send_from_directory(BASE_DIR, "index.html")
+
+
+@app.route("/manifest.json")
+def manifest():
+    return send_from_directory(BASE_DIR, "manifest.json", mimetype="application/json")
+
+
+@app.route("/sw.js")
+def service_worker():
+    return send_from_directory(BASE_DIR, "sw.js", mimetype="application/javascript")
+
+
+@app.route("/icon.jpg")
+def icon():
+    return send_from_directory(BASE_DIR, "icon.jpg", mimetype="image/jpeg")
 
 
 @app.route("/api/char_info/<character>")
