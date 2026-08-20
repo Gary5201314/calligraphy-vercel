@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="书法工作室">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icon.jpg">
+    <title>书法文案与语音工作室</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e8e8e8; min-height: 100vh; padding-bottom: 40px;
+        }
+        .header {
+            background: linear-gradient(135deg, #c0392b 0%, #8b0000 100%);
+            padding: 20px 16px; text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .header h1 { font-size: 20px; color: #fff; letter-spacing: 2px; }
+        .header .subtitle { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+        .container { max-width: 600px; margin: 0 auto; padding: 12px; }
+        .section {
+            background: rgba(255,255,255,0.05); border-radius: 12px;
+            padding: 16px; margin-bottom: 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .section-title {
+            font-size: 16px; font-weight: bold; color: #e74c3c;
+            margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+        }
+        .section-title::before { content: ""; width: 4px; height: 18px; background: #e74c3c; border-radius: 2px; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+        .input-group .char-input {
+            flex: 0 0 80px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px; padding: 10px; color: #fff; font-size: 22px;
+            text-align: center; outline: none;
+        }
+        .input-group .char-input:focus { border-color: #e74c3c; }
+        .input-group .meaning-input {
+            flex: 1; min-width: 120px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px; padding: 10px; color: #fff; font-size: 16px; outline: none;
+        }
+        .input-group .meaning-input:focus { border-color: #e74c3c; }
+        .mode-group { display: flex; gap: 10px; margin-bottom: 10px; }
+        .mode-group label {
+            display: flex; align-items: center; gap: 6px; font-size: 14px; color: #aaa; cursor: pointer;
+        }
+        .mode-group input[type="radio"] { accent-color: #e74c3c; }
+        .btn {
+            display: inline-block; padding: 10px 20px; border-radius: 8px; border: none;
+            font-size: 15px; cursor: pointer; transition: all 0.2s; font-weight: 600;
+        }
+        .btn-primary { background: linear-gradient(135deg, #e74c3c, #c0392b); color: #fff; }
+        .btn-primary:active { transform: scale(0.96); }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: #ccc; border: 1px solid rgba(255,255,255,0.15); }
+        .btn-secondary:active { transform: scale(0.96); }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .text-output {
+            background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px; padding: 14px; min-height: 80px; margin: 10px 0;
+            font-size: 15px; line-height: 1.8; white-space: pre-wrap; word-break: break-all;
+        }
+        .text-output:empty::before { content: "生成的文案将显示在这里..."; color: #555; }
+        textarea.tts-input {
+            width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px; padding: 12px; color: #fff; font-size: 15px;
+            min-height: 80px; resize: vertical; outline: none; font-family: inherit;
+        }
+        textarea.tts-input:focus { border-color: #e74c3c; }
+        .select-group { display: flex; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+        .select-group label { font-size: 13px; color: #aaa; }
+        .select-group select {
+            background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 6px; padding: 6px 10px; color: #fff; font-size: 14px; outline: none;
+        }
+        .voice-info { font-size: 12px; color: #666; margin-bottom: 10px; }
+        .status-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(0,0,0,0.8); padding: 8px 16px; text-align: center;
+            font-size: 13px; color: #aaa; z-index: 200;
+        }
+        .status-bar.active { color: #f39c12; }
+        .status-bar.success { color: #27ae60; }
+        .status-bar.error { color: #e74c3c; }
+        .audio-player { width: 100%; margin-top: 10px; }
+        .option-card {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px; padding: 12px; margin-bottom: 8px; font-size: 14px;
+            line-height: 1.6; cursor: pointer; transition: all 0.2s;
+        }
+        .option-card:active { background: rgba(231,76,60,0.1); border-color: #e74c3c; }
+        .option-card .num { color: #e74c3c; font-weight: bold; margin-right: 6px; }
+        .loading { display: inline-block; width: 16px; height: 16px; border: 2px solid #555;
+            border-top-color: #e74c3c; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7); z-index: 300; display: none;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: #1a1a2e; border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px; padding: 20px; width: 90%; max-width: 500px;
+            max-height: 80vh; overflow-y: auto;
+        }
+        .modal h3 { color: #e74c3c; margin-bottom: 15px; font-size: 18px; }
+        .modal .form-group { margin-bottom: 12px; }
+        .modal label { display: block; font-size: 13px; color: #aaa; margin-bottom: 4px; }
+        .modal input {
+            width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 6px; padding: 8px 10px; color: #fff; font-size: 14px; outline: none;
+        }
+        .modal input:focus { border-color: #e74c3c; }
+        .modal .hint { font-size: 12px; color: #555; margin-top: 4px; white-space: pre-line; }
+        .settings-btn {
+            position: absolute; top: 18px; right: 16px; background: rgba(255,255,255,0.15);
+            border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%;
+            font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>书法文案与语音工作室</h1>
+        <div class="subtitle">正能量文案生成 · 语音合成</div>
+        <button class="settings-btn" onclick="openSettings()">⚙</button>
+    </div>
+
+    <div class="container">
+        <!-- 文案生成 -->
+        <div class="section">
+            <div class="section-title">文案生成</div>
+            <div class="input-group">
+                <input type="text" class="char-input" id="charInput" placeholder="汉字" maxlength="2" oninput="onCharInput()">
+                <input type="text" class="meaning-input" id="meaningInput" placeholder="含义（可选，如：懒惰）">
+            </div>
+            <div class="mode-group">
+                <label><input type="radio" name="mode" value="local" checked onchange="onModeChange()"> 本地模板（免费）</label>
+                <label><input type="radio" name="mode" value="api" onchange="onModeChange()"> AI模型生成</label>
+            </div>
+            <div class="btn-row" style="margin-bottom: 10px;">
+                <button class="btn btn-primary" onclick="generateText(false)">生成文案</button>
+                <button class="btn btn-secondary" onclick="generateText(true)">生成3条备选</button>
+            </div>
+            <div id="optionsContainer"></div>
+            <div class="text-output" id="textOutput"></div>
+            <div class="btn-row">
+                <button class="btn btn-secondary" onclick="copyToTTS()">→ 发送到语音合成</button>
+                <button class="btn btn-secondary" onclick="copyToClipboard()">复制</button>
+            </div>
+        </div>
+
+        <!-- 语音合成 -->
+        <div class="section">
+            <div class="section-title">语音合成</div>
+            <textarea class="tts-input" id="ttsText" placeholder="输入或从上方发送待合成文本"></textarea>
+            <div class="select-group">
+                <label>格式</label>
+                <select id="formatSelect">
+                    <option value="mp3">MP3</option>
+                    <option value="wav">WAV</option>
+                    <option value="pcm">PCM</option>
+                </select>
+                <label>采样率</label>
+                <select id="rateSelect">
+                    <option value="24000">24000</option>
+                    <option value="16000">16000</option>
+                    <option value="44100">44100</option>
+                    <option value="48000">48000</option>
+                </select>
+            </div>
+            <div class="voice-info" id="voiceInfo">音色ID: S_bL2mkQuc2</div>
+            <div class="btn-row">
+                <button class="btn btn-primary" id="ttsBtn" onclick="synthesize()">开始合成</button>
+                <button class="btn btn-secondary" id="downloadBtn" onclick="downloadAudio()" disabled>下载</button>
+            </div>
+            <audio class="audio-player" id="audioPlayer" controls style="display:none;"></audio>
+        </div>
+    </div>
+
+    <div class="status-bar" id="statusBar">就绪</div>
+
+    <!-- 设置弹窗 -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <h3>⚙ 设置</h3>
+            <div class="form-group">
+                <label>火山引擎API Key</label>
+                <input type="text" id="setTtsKey" placeholder="API Key">
+            </div>
+            <div class="form-group">
+                <label>音色ID</label>
+                <input type="text" id="setVoiceId" placeholder="音色ID">
+            </div>
+            <div class="form-group">
+                <label>资源ID</label>
+                <input type="text" id="setResourceId" placeholder="seed-icl-2.0">
+                <div class="hint">复刻音色用 seed-icl-2.0，普通音色用 seed-tts-2.0</div>
+            </div>
+            <div class="form-group">
+                <label>AI模型API地址</label>
+                <input type="text" id="setApiUrl" placeholder="https://api.deepseek.com/v1/chat/completions">
+            </div>
+            <div class="form-group">
+                <label>AI模型API Key</label>
+                <input type="text" id="setApiKey" placeholder="可选，用于AI文案生成">
+            </div>
+            <div class="form-group">
+                <label>AI模型名称</label>
+                <input type="text" id="setApiModel" placeholder="deepseek-chat">
+                <div class="hint">支持DeepSeek、硅基流动等OpenAI兼容接口
+DeepSeek: https://api.deepseek.com/v1/chat/completions
+硅基流动: https://api.siliconflow.cn/v1/chat/completions</div>
+            </div>
+            <div class="btn-row" style="margin-top: 15px;">
+                <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+                <button class="btn btn-secondary" onclick="closeSettings()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let lastAudioBlob = null;
+
+        function setStatus(msg, type) {
+            const bar = document.getElementById('statusBar');
+            bar.textContent = msg;
+            bar.className = 'status-bar' + (type ? ' ' + type : '');
+        }
+
+        function onCharInput() {
+            const char = document.getElementById('charInput').value.trim();
+            if (char.length === 1 && !document.getElementById('meaningInput').value) {
+                fetch('/api/char_info/' + encodeURIComponent(char))
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.found) document.getElementById('meaningInput').value = data.keyword;
+                    })
+                    .catch(() => {});
+            }
+        }
+
+        function onModeChange() {}
+
+        function generateText(multiple) {
+            const char = document.getElementById('charInput').value.trim();
+            if (!char) { setStatus('请输入汉字', 'error'); return; }
+            const meaning = document.getElementById('meaningInput').value.trim();
+            const mode = document.querySelector('input[name="mode"]:checked').value;
+
+            setStatus('正在生成文案...', 'active');
+            document.getElementById('textOutput').innerHTML = '<div class="loading"></div>';
+            document.getElementById('optionsContainer').innerHTML = '';
+
+            fetch('/api/generate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({character: char, meaning: meaning, mode: mode, count: multiple ? 3 : 1})
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.error) { setStatus(data.error, 'error'); return; }
+                if (multiple && data.texts.length > 1) {
+                    document.getElementById('textOutput').textContent = '';
+                    const container = document.getElementById('optionsContainer');
+                    data.texts.forEach((text, i) => {
+                        const div = document.createElement('div');
+                        div.className = 'option-card';
+                        div.innerHTML = '<span class="num">[' + (i+1) + ']</span>' + text;
+                        div.onclick = () => {
+                            document.getElementById('textOutput').textContent = text;
+                            document.getElementById('optionsContainer').innerHTML = '';
+                        };
+                        container.appendChild(div);
+                    });
+                } else {
+                    document.getElementById('textOutput').textContent = data.texts[0];
+                }
+                setStatus('文案生成完成', 'success');
+            })
+            .catch(() => setStatus('生成失败，请检查网络', 'error'));
+        }
+
+        function copyToTTS() {
+            const text = document.getElementById('textOutput').textContent.trim();
+            if (!text) { setStatus('没有可发送的文案', 'error'); return; }
+            document.getElementById('ttsText').value = text;
+            setStatus('已发送到语音合成区', 'success');
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('textOutput').textContent.trim();
+            if (!text) { setStatus('没有可复制的文案', 'error'); return; }
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => setStatus('已复制到剪贴板', 'success'));
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = text; document.body.appendChild(ta); ta.select();
+                document.execCommand('copy'); document.body.removeChild(ta);
+                setStatus('已复制到剪贴板', 'success');
+            }
+        }
+
+        function synthesize() {
+            const text = document.getElementById('ttsText').value.trim();
+            if (!text) { setStatus('请输入待合成文本', 'error'); return; }
+            const format = document.getElementById('formatSelect').value;
+            const rate = document.getElementById('rateSelect').value;
+
+            setStatus('正在合成语音...', 'active');
+            const btn = document.getElementById('ttsBtn');
+            btn.disabled = true; btn.textContent = '合成中...';
+
+            fetch('/api/tts', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({text: text, format: format, sample_rate: parseInt(rate)})
+            })
+            .then(r => {
+                if (!r.ok) return r.json().then(d => { throw new Error(d.error || '合成失败'); });
+                return r.blob();
+            })
+            .then(blob => {
+                lastAudioBlob = blob;
+                const url = URL.createObjectURL(blob);
+                const player = document.getElementById('audioPlayer');
+                player.src = url; player.style.display = 'block'; player.play();
+                document.getElementById('downloadBtn').disabled = false;
+                btn.disabled = false; btn.textContent = '重新合成';
+                setStatus('合成完成，大小: ' + (blob.size/1024).toFixed(1) + ' KB', 'success');
+            })
+            .catch(err => {
+                btn.disabled = false; btn.textContent = '开始合成';
+                setStatus(err.message, 'error');
+            });
+        }
+
+        function downloadAudio() {
+            if (!lastAudioBlob) return;
+            const format = document.getElementById('formatSelect').value;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(lastAudioBlob);
+            a.download = '书法语音.' + format;
+            a.click();
+            setStatus('开始下载...', 'success');
+        }
+
+        function openSettings() {
+            fetch('/api/config').then(r => r.json()).then(data => {
+                document.getElementById('setTtsKey').value = data.tts_api_key || '';
+                document.getElementById('setVoiceId').value = data.tts_voice_id || '';
+                document.getElementById('setResourceId').value = data.tts_resource_id || '';
+                document.getElementById('setApiUrl').value = data.api_url || '';
+                document.getElementById('setApiKey').value = data.api_key || '';
+                document.getElementById('setApiModel').value = data.api_model || '';
+                document.getElementById('settingsModal').classList.add('show');
+            });
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('show');
+        }
+
+        function saveSettings() {
+            const data = {
+                tts_api_key: document.getElementById('setTtsKey').value,
+                tts_voice_id: document.getElementById('setVoiceId').value,
+                tts_resource_id: document.getElementById('setResourceId').value,
+                api_url: document.getElementById('setApiUrl').value,
+                api_key: document.getElementById('setApiKey').value,
+                api_model: document.getElementById('setApiModel').value,
+            };
+            fetch('/api/config', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+            .then(() => {
+                document.getElementById('voiceInfo').textContent = '音色ID: ' + data.tts_voice_id;
+                closeSettings();
+                setStatus('设置已保存', 'success');
+            });
+        }
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>
